@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Calendrier de l'Avent</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap">
+<style>
+  /* Une seule colonne centrée : le jour en grand, la photo (à gratter), puis la grille des jours. */
+  :root {
+    color-scheme: light;
+    --bg: #F2F4F7;
+    --surface: #FFFFFF;
+    --frame: #E6EAF0;
+    --fg: #18202E;
+    --muted: #5B6678;
+    --line: #D5DBE4;
+    --accent: #A8501A;
+    --accent-fg: #FFFFFF;
+    --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E1420; --surface: #161E2E; --frame: #0B101A; --fg: #ECEFF5;
+      --muted: #9AA5B8; --line: #2A3448; --accent: #F0B75A; --accent-fg: #1A1305;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E1420; --surface: #161E2E; --frame: #0B101A; --fg: #ECEFF5;
+    --muted: #9AA5B8; --line: #2A3448; --accent: #F0B75A; --accent-fg: #1A1305;
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    padding-block: 24px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  img { max-width: 100%; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 28px; min-width: 0; }
+
+  .top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between; }
+  .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 2px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; letter-spacing: -0.01em; text-wrap: balance; }
+
+  .theme { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .theme button { border: 0; background: transparent; padding: 6px 12px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .theme button + button { border-left: 1px solid var(--line); }
+  .theme button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+
+  .dayhead { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+  .daytitle { text-align: center; min-width: 0; }
+  .daytitle h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.25rem, 9vw, 3.5rem); line-height: 1; letter-spacing: -0.025em; text-wrap: balance; }
+  .daytitle p { margin: 6px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .daytitle p:empty { display: none; }
+  .nav { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0; }
+  .nav svg { width: 22px; height: 22px; }
+  .nav:disabled { opacity: 0.35; cursor: default; }
+
+  .photo { margin: 14px 0 0; background: var(--frame); border: 1px solid var(--line); border-radius: 16px; min-height: 260px; display: grid; place-items: center; padding: 8px; overflow: hidden; }
+  .stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; border-radius: 10px; overflow: hidden; }
+  .stage img { display: block; max-width: 100%; max-height: min(74vh, 780px); width: auto; height: auto; border-radius: 10px; }
+  #scratch { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; touch-action: none; cursor: crosshair; transition: opacity 0.7s ease; }
+  #scratch.gone { opacity: 0; pointer-events: none; }
+  .msg { margin: 0; padding: 24px; max-width: 34ch; text-align: center; color: var(--muted); }
+  .hintrow { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; align-items: center; font-size: 14px; color: var(--muted); }
+  .ghost { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+  .caption { margin: 14px 0 0; font-size: 1.1rem; text-align: center; text-wrap: balance; }
+  .caption:empty { display: none; }
+
+  .sec { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+  .cell { position: relative; aspect-ratio: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 0; overflow: hidden; }
+  .cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .cell .n { position: absolute; left: 6px; top: 6px; background: var(--surface); color: var(--fg); font-size: 12px; font-weight: 600; line-height: 1.4; padding: 0 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .cell.empty { border-style: dashed; background: transparent; cursor: default; display: grid; place-items: center; }
+  .cell.empty .n { position: static; background: none; color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; padding: 0; }
+  .cell[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cell.locked { background: var(--accent); border-color: var(--accent); display: grid; place-items: center; }
+  .cell.locked .q { color: var(--accent-fg); font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; }
+  .cell.locked .n { background: var(--accent-fg); color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #scratch { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow" id="monthLabel">Décembre</p>
+      <h1>Calendrier de l'Avent</h1>
+    </div>
+    <div class="theme" role="group" aria-label="Thème d'affichage">
+      <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-mode="light" aria-pressed="false">Clair</button>
+      <button type="button" data-mode="dark" aria-pressed="false">Sombre</button>
+    </div>
+  </header>
+
+  <section id="viewer" aria-labelledby="dayTitle">
+    <div class="dayhead">
+      <button type="button" class="nav" id="prev" aria-label="Jour précédent" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="daytitle">
+        <h2 id="dayTitle" aria-live="polite">Un jour, une photo</h2>
+        <p id="dayDate"></p>
+      </div>
+      <button type="button" class="nav" id="next" aria-label="Jour suivant" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <figure class="photo" id="photo">
+      <div class="stage" id="stage" hidden><img id="img" alt=""><canvas id="scratch" aria-hidden="true"></canvas></div>
+      <p class="msg" id="msg">Chargement du calendrier…</p>
+    </figure>
+    <div class="hintrow" id="scratchHint" hidden><span>Grattez la photo avec la souris ou le doigt.</span><button type="button" class="ghost" id="revealBtn">Dévoiler directement</button></div>
+    <p class="caption" id="caption"></p>
+  </section>
+
+  <section aria-labelledby="gridTitle">
+    <h2 class="sec" id="gridTitle">Tous les jours</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var TOTAL = 24;
+  var year = new Date().getFullYear();
+  var state = { days: new Map(), current: null, loaded: false, lastRefresh: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  function dateLabel(n) { return (n === 1 ? '1er' : String(n)) + ' décembre ' + year; }
+  function sortedDays() { return Array.from(state.days.keys()).sort(function (a, b) { return a - b; }); }
+  function reducedMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+
+  /* ---------- Thème ---------- */
+  var THEME_KEY = 'avent-theme';
+  function getMode() {
+    try { var m = localStorage.getItem(THEME_KEY); return (m === 'light' || m === 'dark') ? m : 'auto'; } catch (e) { return 'auto'; }
+  }
+  function applyMode(m, touch) {
+    var r = document.documentElement;
+    if (touch) { if (m === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', m); }
+    document.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m));
+    });
+  }
+  document.querySelectorAll('[data-mode]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var m = b.getAttribute('data-mode');
+      try { localStorage.setItem(THEME_KEY, m); } catch (e) {}
+      applyMode(m, true);
+    });
+  });
+  var initialMode = getMode();
+  applyMode(initialMode, initialMode !== 'auto');
+
+  /* ---------- Jours déjà dévoilés (mémorisés sur cet appareil) ---------- */
+  var REV_KEY = 'avent-revealed-v1';
+  var revealed = new Set();
+  try { JSON.parse(localStorage.getItem(REV_KEY) || '[]').forEach(function (n) { if (typeof n === 'number') revealed.add(n); }); } catch (e) {}
+  function saveRevealed() { try { localStorage.setItem(REV_KEY, JSON.stringify(Array.from(revealed))); } catch (e) {} }
+
+  /* ---------- Sélection du jour ---------- */
+  function hashDay() {
+    var m = /^#jour-(\d{1,2})$/.exec(location.hash || '');
+    var n = m ? parseInt(m[1], 10) : 0;
+    return (n >= 1 && n <= TOTAL) ? n : 0;
+  }
+  function ensureCurrent() {
+    if (state.current && state.days.has(state.current)) return;
+    var keys = sortedDays();
+    var h = hashDay();
+    if (h && state.days.has(h)) state.current = h;
+    else state.current = keys.length ? keys[keys.length - 1] : null;
+  }
+  function select(n, scroll) {
+    if (!state.days.has(n)) return;
+    state.current = n;
+    renderAll();
+    try { if (location.hash !== '#jour-' + n) location.hash = 'jour-' + n; } catch (e) {}
+    if (scroll) {
+      try { $('viewer').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {}
+    }
+  }
+  function step(dir) {
+    var keys = sortedDays();
+    var i = keys.indexOf(state.current);
+    if (i < 0) return;
+    var j = i + dir;
+    if (j >= 0 && j < keys.length) select(keys[j], false);
+  }
+  $('prev').addEventListener('click', function () { step(-1); });
+  $('next').addEventListener('click', function () { step(1); });
+  window.addEventListener('hashchange', function () {
+    var h = hashDay();
+    if (h && h !== state.current && state.days.has(h)) { state.current = h; renderAll(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
+  });
+
+  /* ---------- Carte à gratter ---------- */
+  var sc = { day: null, ctx: null, drawing: false, last: null, lastCheck: 0, w: 0, h: 0 };
+  function tok(name, fb) { var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return v || fb; }
+  function quickCover() {
+    var cv = $('scratch'), x = cv.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.fillStyle = tok('--accent', '#A8501A');
+    x.fillRect(0, 0, cv.width, cv.height);
+    cv.classList.remove('gone');
+  }
+  function setupScratch() {
+    var cv = $('scratch'), img = $('img'), d = state.current;
+    if (sc.drawing || !d || revealed.has(d)) return;
+    if (!img.complete || !img.naturalWidth) return;
+    var r = img.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    if (sc.day === d && Math.abs(r.width - sc.w) < 2 && Math.abs(r.height - sc.h) < 2) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = r.width, h = r.height;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var x = cv.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    var acc = tok('--accent', '#A8501A'), fg = tok('--accent-fg', '#FFFFFF');
+    x.fillStyle = acc; x.fillRect(0, 0, w, h);
+    var g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, 'rgba(255,255,255,0.38)'); g.addColorStop(0.45, 'rgba(255,255,255,0)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0.18)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    var specks = Math.round(w * h / 90);
+    for (var i = 0; i < specks; i++) {
+      x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)';
+      x.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6);
+    }
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+    var fs = Math.max(28, Math.min(w, h) * 0.16);
+    x.font = '800 ' + fs + 'px "Bricolage Grotesque", system-ui, sans-serif';
+    x.fillText('Jour ' + d, w / 2, h / 2 - fs * 0.2);
+    x.font = '600 ' + Math.max(13, fs * 0.3) + 'px "Figtree", system-ui, sans-serif';
+    x.fillText('Grattez pour dévoiler', w / 2, h / 2 + fs * 0.55);
+    cv.classList.remove('gone');
+    sc.ctx = x; sc.day = d; sc.w = w; sc.h = h;
+  }
+  var probe = document.createElement('canvas'); probe.width = 40; probe.height = 40;
+  function checkProgress() {
+    var d = state.current;
+    if (!sc.ctx || !d || revealed.has(d)) return;
+    var p = probe.getContext('2d', { willReadFrequently: true });
+    var data;
+    try {
+      p.clearRect(0, 0, 40, 40);
+      p.drawImage($('scratch'), 0, 0, 40, 40);
+      data = p.getImageData(0, 0, 40, 40).data;
+    } catch (e) { return; }
+    var clear = 0;
+    for (var i = 3; i < data.length; i += 4) if (data[i] < 128) clear++;
+    if (clear / 1600 > 0.5) reveal(d);
+  }
+  function reveal(day) {
+    if (revealed.has(day)) return;
+    revealed.add(day); saveRevealed();
+    sc.drawing = false;
+    $('scratch').classList.add('gone');
+    renderAll();
+  }
+  function scratchAt(e) {
+    var cv = $('scratch'), r = cv.getBoundingClientRect();
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    var c = sc.ctx; if (!c) return;
+    c.globalCompositeOperation = 'destination-out';
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.lineWidth = Math.max(72, Math.min(r.width, r.height) * 0.2);
+    c.beginPath();
+    if (sc.last) c.moveTo(sc.last.x, sc.last.y); else c.moveTo(x, y);
+    c.lineTo(x + 0.01, y); c.stroke();
+    sc.last = { x: x, y: y };
+    var now = Date.now();
+    if (now - sc.lastCheck > 250) { sc.lastCheck = now; checkProgress(); }
+  }
+  (function bindScratch() {
+    var cv = $('scratch');
+    cv.addEventListener('pointerdown', function (e) {
+      if (e.button > 0 || !sc.ctx) return;
+      sc.drawing = true; sc.last = null;
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      scratchAt(e); e.preventDefault();
+    });
+    cv.addEventListener('pointermove', function (e) { if (sc.drawing) { scratchAt(e); e.preventDefault(); } });
+    function endDraw() { if (!sc.drawing) return; sc.drawing = false; sc.last = null; checkProgress(); }
+    cv.addEventListener('pointerup', endDraw);
+    cv.addEventListener('pointercancel', endDraw);
+    $('img').addEventListener('load', function () { setupScratch(); });
+    window.addEventListener('resize', function () { setupScratch(); });
+    $('revealBtn').addEventListener('click', function () { if (state.current) reveal(state.current); });
+  })();
+
+  /* ---------- Rendu ---------- */
+  function renderViewer() {
+    var title = $('dayTitle'), dd = $('dayDate'), img = $('img'), msg = $('msg'), cap = $('caption');
+    var prev = $('prev'), next = $('next');
+    var keys = sortedDays();
+    var d = state.current ? state.days.get(state.current) : null;
+    prev.disabled = true; next.disabled = true;
+
+    if (d) {
+      title.textContent = 'Jour ' + state.current;
+      dd.textContent = dateLabel(state.current);
+      if (img.getAttribute('data-src') !== d.src) {
+        img.setAttribute('data-src', d.src);
+        img.src = d.src;
+      }
+      var rev = revealed.has(state.current);
+      img.alt = rev ? (d.caption || ('Photo du jour ' + state.current)) : ('Photo du jour ' + state.current + ', à gratter');
+      $('stage').hidden = false; msg.hidden = true;
+      cap.textContent = rev ? (d.caption || '') : '';
+      $('scratchHint').hidden = rev;
+      if (rev) { $('scratch').classList.add('gone'); sc.day = state.current; }
+      else if (sc.day !== state.current) { quickCover(); setupScratch(); }
+      else setupScratch();
+      var i = keys.indexOf(state.current);
+      prev.disabled = i <= 0; next.disabled = i >= keys.length - 1;
+    } else {
+      title.textContent = 'Un jour, une photo';
+      dd.textContent = '';
+      cap.textContent = '';
+      $('stage').hidden = true; $('scratchHint').hidden = true; sc.day = null;
+      img.removeAttribute('src'); img.removeAttribute('data-src');
+      msg.hidden = false;
+      msg.textContent = state.loaded
+        ? 'La première photo arrive bientôt. Revenez voir très vite.'
+        : 'Chargement du calendrier…';
+    }
+  }
+
+  function renderGrid() {
+    var grid = $('grid');
+    grid.replaceChildren();
+    for (var n = 1; n <= TOTAL; n++) {
+      (function (n) {
+        var d = state.days.get(n);
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cell';
+        var num = document.createElement('span');
+        num.className = 'n';
+        num.textContent = String(n);
+        if (d && !revealed.has(n)) {
+          b.className = 'cell locked';
+          var q = document.createElement('span');
+          q.className = 'q'; q.textContent = '?';
+          b.appendChild(q);
+          b.setAttribute('aria-label', 'Jour ' + n + ', photo à gratter');
+          if (n === state.current) b.setAttribute('aria-current', 'true');
+          b.addEventListener('click', function () { select(n, true); });
+        } else if (d) {
+          var im = document.createElement('img');
+          im.src = d.src;
+          im.alt = '';
+          im.loading = 'lazy';
+          b.appendChild(im);
+          b.setAttribute('aria-label', 'Jour ' + n + ', ouvrir la photo');
+          if (n === state.current) b.setAttribute('aria-current', 'true');
+          b.addEventListener('click', function () { select(n, true); });
+        } else {
+          b.className = 'cell empty';
+          b.disabled = true;
+          b.setAttribute('aria-label', 'Jour ' + n + ', pas encore publié');
+        }
+        b.appendChild(num);
+        grid.appendChild(b);
+      })(n);
+    }
+  }
+
+  function renderAll() { renderViewer(); renderGrid(); }
+
+  /* ---------- Découverte des photos : jour-1.jpg ... jour-24.jpg ---------- */
+  async function check(n) {
+    var file = 'jour-' + n + '.jpg';
+    try {
+      var r = await fetch(file, { method: 'HEAD' });
+      if (!r.ok) return null;
+      var ct = r.headers.get('content-type') || '';
+      if (ct && ct.indexOf('image') !== 0) return null;
+      var v = r.headers.get('last-modified') || r.headers.get('etag') || '';
+      return { n: n, src: file + (v ? '?v=' + encodeURIComponent(v) : '') };
+    } catch (e) { return null; }
+  }
+  async function loadCaptions() {
+    try {
+      var r = await fetch('legendes.json', { cache: 'no-cache' });
+      if (!r.ok) return {};
+      var j = await r.json();
+      return (j && typeof j === 'object') ? j : {};
+    } catch (e) { return {}; }
+  }
+  async function refresh() {
+    state.lastRefresh = Date.now();
+    var list = [];
+    for (var n = 1; n <= TOTAL; n++) list.push(check(n));
+    var res = await Promise.all(list);
+    var caps = await loadCaptions();
+    var m = new Map();
+    res.forEach(function (r) {
+      if (!r) return;
+      var c = caps[String(r.n)];
+      m.set(r.n, { src: r.src, caption: typeof c === 'string' ? c.slice(0, 200) : '' });
+    });
+    state.days = m; state.loaded = true;
+    ensureCurrent();
+    renderAll();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && Date.now() - state.lastRefresh > 60000) refresh();
+  });
+
+  $('img').addEventListener('error', function () {
+    if (!$('img').getAttribute('src')) return;
+    $('stage').hidden = true;
+    $('msg').hidden = false;
+    $('msg').textContent = 'Cette photo est introuvable.';
+  });
+
+  $('monthLabel').textContent = 'Décembre ' + year;
+  renderAll();
+  refresh();
+})();
+</script>
+</body>
+</html>
