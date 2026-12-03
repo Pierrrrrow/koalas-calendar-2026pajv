@@ -17,7 +17,7 @@
 <meta name="twitter:image" content="https://pierrrrrow.github.io/koalas-calendar-2026pajv/apercu.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap">
 <style>
-  /* Une seule colonne centrée : le jour en grand, la photo (à gratter), puis la grille des jours. */
+  /* Pensé pour un téléphone : une colonne. En haut la photo du jour à gratter, en dessous le calendrier en 3 colonnes sur 8 lignes. */
   :root {
     color-scheme: light;
     --bg: #F2F4F7;
@@ -53,15 +53,16 @@
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.5;
-    padding-block: 24px 56px;
+    padding-top: calc(24px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
   img { max-width: 100%; }
-  button { font: inherit; color: inherit; cursor: pointer; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-  .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 28px; min-width: 0; }
+  .wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 28px; min-width: 0; }
 
   .top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between; }
   .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
@@ -74,7 +75,7 @@
 
   .dayhead { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
   .daytitle { text-align: center; min-width: 0; }
-  .daytitle h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.25rem, 9vw, 3.5rem); line-height: 1; letter-spacing: -0.025em; text-wrap: balance; }
+  .daytitle h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.25rem, 11vw, 3.5rem); line-height: 1; letter-spacing: -0.025em; text-wrap: balance; }
   .daytitle p { margin: 6px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .daytitle p:empty { display: none; }
   .nav { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0; }
@@ -93,16 +94,25 @@
   .caption:empty { display: none; }
 
   .sec { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
-  .cell { position: relative; aspect-ratio: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 0; overflow: hidden; }
-  .cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .cell .n { position: absolute; left: 6px; top: 6px; background: var(--surface); color: var(--fg); font-size: 12px; font-weight: 600; line-height: 1.4; padding: 0 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
-  .cell.empty { border-style: dashed; background: transparent; cursor: default; display: grid; place-items: center; }
-  .cell.empty .n { position: static; background: none; color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; padding: 0; }
-  .cell[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .cell.locked { background: var(--accent); border-color: var(--accent); display: grid; place-items: center; }
-  .cell.locked .q { color: var(--accent-fg); font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; }
-  .cell.locked .n { background: var(--accent-fg); color: var(--accent); }
+
+  /* Calendrier : 3 colonnes x 8 lignes, numéros mélangés */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .cell {
+    position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 14px; overflow: hidden;
+    display: grid; place-items: center; color: var(--accent-fg);
+    background: linear-gradient(135deg, rgba(255,255,255,0.34), rgba(255,255,255,0) 46%, rgba(0,0,0,0.2)), var(--accent);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,0.28);
+  }
+  .cell .num { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 12vw, 3rem); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .cell.later, .cell.soon { opacity: 0.5; filter: saturate(0.6); }
+  .cell .tag { position: absolute; left: 0; right: 0; bottom: 9px; display: flex; justify-content: center; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; }
+  .cell .tag svg { width: 16px; height: 16px; }
+  .cell.opened { background: var(--frame); box-shadow: inset 0 0 0 1px var(--line); }
+  .cell.opened img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; max-width: none; }
+  .cell.opened .n { position: absolute; left: 8px; top: 8px; background: var(--surface); color: var(--fg); font-size: 13px; font-weight: 600; line-height: 1.4; padding: 0 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .cell[aria-current="true"] { outline: 3px solid var(--fg); outline-offset: 2px; }
+
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 20; max-width: calc(100vw - 32px); background: var(--fg); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 500; text-align: center; }
 
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #scratch { transition: none; } }
 </style>
@@ -111,7 +121,7 @@
 <main class="wrap">
   <header class="top">
     <div>
-      <p class="eyebrow" id="monthLabel">Décembre</p>
+      <p class="eyebrow" id="monthLabel">Décembre 2026</p>
       <h1>Calendrier de KOALAvant</h1>
     </div>
     <div class="theme" role="group" aria-label="Thème d'affichage">
@@ -138,27 +148,72 @@
       <div class="stage" id="stage" hidden><img id="img" alt=""><canvas id="scratch" aria-hidden="true"></canvas></div>
       <p class="msg" id="msg">Chargement du calendrier…</p>
     </figure>
-    <div class="hintrow" id="scratchHint" hidden><span>Grattez la photo avec la souris ou le doigt.</span><button type="button" class="ghost" id="revealBtn">Dévoiler directement</button></div>
+    <div class="hintrow" id="scratchHint" hidden><span>Grattez la photo avec le doigt.</span><button type="button" class="ghost" id="revealBtn">Dévoiler directement</button></div>
     <p class="caption" id="caption"></p>
   </section>
 
   <section aria-labelledby="gridTitle">
-    <h2 class="sec" id="gridTitle">Tous les jours</h2>
+    <h2 class="sec" id="gridTitle">Le calendrier</h2>
     <div class="grid" id="grid"></div>
   </section>
 </main>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 (function () {
   'use strict';
   var TOTAL = 24;
-  var year = new Date().getFullYear();
-  var state = { days: new Map(), current: null, loaded: false, lastRefresh: 0 };
+  var CAL_YEAR = 2026;            /* les cases s'ouvrent en décembre de cette année */
+  var SHUFFLE_SEED = 20261201;    /* change ce nombre pour changer la disposition des numéros */
+  var state = { days: new Map(), current: null, loaded: false, lastRefresh: 0, today: 0 };
 
   function $(id) { return document.getElementById(id); }
-  function dateLabel(n) { return (n === 1 ? '1er' : String(n)) + ' décembre ' + year; }
-  function sortedDays() { return Array.from(state.days.keys()).sort(function (a, b) { return a - b; }); }
+  function dateLabel(n) { return (n === 1 ? '1er' : String(n)) + ' décembre ' + CAL_YEAR; }
   function reducedMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+
+  /* Un jour est ouvrable quand sa date est arrivée (heure de Paris) et que sa photo existe. */
+  function isOpen(n) { return n <= state.today && state.days.has(n); }
+  function openDays() {
+    return Array.from(state.days.keys()).filter(function (n) { return n <= state.today; }).sort(function (a, b) { return a - b; });
+  }
+  function parisParts(dt) {
+    var o = {};
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric' })
+      .formatToParts(dt).forEach(function (p) { o[p.type] = parseInt(p.value, 10); });
+    return o;
+  }
+  function dayFromDate(dt) {
+    var p = parisParts(dt);
+    if (p.year > CAL_YEAR) return 99;
+    if (p.year < CAL_YEAR || p.month < 12) return 0;
+    return p.day;
+  }
+
+  /* Disposition mélangée mais identique à chaque visite */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var ORDER = (function () {
+    var r = mulberry32(SHUFFLE_SEED), a = [], i;
+    for (i = 1; i <= TOTAL; i++) a.push(i);
+    for (i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  })();
+
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
 
   /* ---------- Thème ---------- */
   var THEME_KEY = 'avent-theme';
@@ -195,14 +250,14 @@
     return (n >= 1 && n <= TOTAL) ? n : 0;
   }
   function ensureCurrent() {
-    if (state.current && state.days.has(state.current)) return;
-    var keys = sortedDays();
+    if (state.current && isOpen(state.current)) return;
+    var keys = openDays();
     var h = hashDay();
-    if (h && state.days.has(h)) state.current = h;
+    if (h && isOpen(h)) state.current = h;
     else state.current = keys.length ? keys[keys.length - 1] : null;
   }
   function select(n, scroll) {
-    if (!state.days.has(n)) return;
+    if (!isOpen(n)) return;
     state.current = n;
     renderAll();
     try { if (location.hash !== '#jour-' + n) location.hash = 'jour-' + n; } catch (e) {}
@@ -211,7 +266,7 @@
     }
   }
   function step(dir) {
-    var keys = sortedDays();
+    var keys = openDays();
     var i = keys.indexOf(state.current);
     if (i < 0) return;
     var j = i + dir;
@@ -221,7 +276,7 @@
   $('next').addEventListener('click', function () { step(1); });
   window.addEventListener('hashchange', function () {
     var h = hashDay();
-    if (h && h !== state.current && state.days.has(h)) { state.current = h; renderAll(); }
+    if (h && h !== state.current && isOpen(h)) { state.current = h; renderAll(); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -289,7 +344,7 @@
     if (clear / 1600 > 0.5) reveal(d);
   }
   function reveal(day) {
-    if (revealed.has(day)) return;
+    if (revealed.has(day) || !isOpen(day)) return;
     revealed.add(day); saveRevealed();
     sc.drawing = false;
     $('scratch').classList.add('gone');
@@ -330,7 +385,7 @@
   function renderViewer() {
     var title = $('dayTitle'), dd = $('dayDate'), img = $('img'), msg = $('msg'), cap = $('caption');
     var prev = $('prev'), next = $('next');
-    var keys = sortedDays();
+    var keys = openDays();
     var d = state.current ? state.days.get(state.current) : null;
     prev.disabled = true; next.disabled = true;
 
@@ -358,50 +413,55 @@
       $('stage').hidden = true; $('scratchHint').hidden = true; sc.day = null;
       img.removeAttribute('src'); img.removeAttribute('data-src');
       msg.hidden = false;
-      msg.textContent = state.loaded
-        ? 'La première photo arrive bientôt. Revenez voir très vite.'
-        : 'Chargement du calendrier…';
+      if (!state.loaded) msg.textContent = 'Chargement du calendrier…';
+      else if (state.today < 1) msg.textContent = 'Rendez-vous le 1er décembre pour ouvrir la première case.';
+      else msg.textContent = 'La photo du jour arrive bientôt. Revenez voir très vite.';
     }
   }
+
+  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
   function renderGrid() {
     var grid = $('grid');
     grid.replaceChildren();
-    for (var n = 1; n <= TOTAL; n++) {
-      (function (n) {
-        var d = state.days.get(n);
-        var b = document.createElement('button');
-        b.type = 'button';
+    ORDER.forEach(function (n) {
+      var d = state.days.get(n);
+      var b = document.createElement('button');
+      b.type = 'button';
+      if (isOpen(n) && revealed.has(n)) {
+        b.className = 'cell opened';
+        var im = document.createElement('img');
+        im.src = d.src; im.alt = ''; im.loading = 'lazy';
+        b.appendChild(im);
+        var nb = document.createElement('span'); nb.className = 'n'; nb.textContent = String(n);
+        b.appendChild(nb);
+        b.setAttribute('aria-label', 'Jour ' + n + ', rouvrir la photo');
+        b.addEventListener('click', function () { select(n, true); });
+      } else if (isOpen(n)) {
         b.className = 'cell';
-        var num = document.createElement('span');
-        num.className = 'n';
-        num.textContent = String(n);
-        if (d && !revealed.has(n)) {
-          b.className = 'cell locked';
-          var q = document.createElement('span');
-          q.className = 'q'; q.textContent = '?';
-          b.appendChild(q);
-          b.setAttribute('aria-label', 'Jour ' + n + ', photo à gratter');
-          if (n === state.current) b.setAttribute('aria-current', 'true');
-          b.addEventListener('click', function () { select(n, true); });
-        } else if (d) {
-          var im = document.createElement('img');
-          im.src = d.src;
-          im.alt = '';
-          im.loading = 'lazy';
-          b.appendChild(im);
-          b.setAttribute('aria-label', 'Jour ' + n + ', ouvrir la photo');
-          if (n === state.current) b.setAttribute('aria-current', 'true');
-          b.addEventListener('click', function () { select(n, true); });
-        } else {
-          b.className = 'cell empty';
-          b.disabled = true;
-          b.setAttribute('aria-label', 'Jour ' + n + ', pas encore publié');
-        }
+        var num = document.createElement('span'); num.className = 'num'; num.textContent = String(n);
         b.appendChild(num);
-        grid.appendChild(b);
-      })(n);
-    }
+        b.setAttribute('aria-label', 'Jour ' + n + ', photo à gratter');
+        b.addEventListener('click', function () { select(n, true); });
+      } else {
+        var future = n > state.today;
+        b.className = 'cell ' + (future ? 'later' : 'soon');
+        var num2 = document.createElement('span'); num2.className = 'num'; num2.textContent = String(n);
+        b.appendChild(num2);
+        var tag = document.createElement('span'); tag.className = 'tag';
+        if (future) tag.innerHTML = LOCK; else tag.textContent = 'bientôt';
+        b.appendChild(tag);
+        b.setAttribute('aria-disabled', 'true');
+        b.setAttribute('aria-label', future ? ('Jour ' + n + ', pas encore ouvert') : ('Jour ' + n + ', photo bientôt disponible'));
+        b.addEventListener('click', function () {
+          if (!state.loaded) toast('Chargement du calendrier…');
+          else if (future) toast('Pas encore ! Rendez-vous le ' + (n === 1 ? '1er' : n) + ' décembre.');
+          else toast('Cette photo arrive bientôt.');
+        });
+      }
+      if (n === state.current) b.setAttribute('aria-current', 'true');
+      grid.appendChild(b);
+    });
   }
 
   function renderAll() { renderViewer(); renderGrid(); }
@@ -411,12 +471,13 @@
     var file = 'jour-' + n + '.jpg';
     try {
       var r = await fetch(file, { method: 'HEAD' });
-      if (!r.ok) return null;
+      var date = r.headers.get('date') || '';
+      if (!r.ok) return { n: n, src: null, date: date };
       var ct = r.headers.get('content-type') || '';
-      if (ct && ct.indexOf('image') !== 0) return null;
+      if (ct && ct.indexOf('image') !== 0) return { n: n, src: null, date: date };
       var v = r.headers.get('last-modified') || r.headers.get('etag') || '';
-      return { n: n, src: file + (v ? '?v=' + encodeURIComponent(v) : '') };
-    } catch (e) { return null; }
+      return { n: n, src: file + (v ? '?v=' + encodeURIComponent(v) : ''), date: date };
+    } catch (e) { return { n: n, src: null, date: '' }; }
   }
   async function loadCaptions() {
     try {
@@ -432,9 +493,15 @@
     for (var n = 1; n <= TOTAL; n++) list.push(check(n));
     var res = await Promise.all(list);
     var caps = await loadCaptions();
+    /* La date vient du serveur (plus fiable que l'horloge du téléphone), sinon de l'appareil. */
+    var serverDate = null;
+    for (var k = 0; k < res.length; k++) {
+      if (res[k].date) { var t = new Date(res[k].date); if (!isNaN(t.getTime())) { serverDate = t; break; } }
+    }
+    state.today = dayFromDate(serverDate || new Date());
     var m = new Map();
     res.forEach(function (r) {
-      if (!r) return;
+      if (!r.src) return;
       var c = caps[String(r.n)];
       m.set(r.n, { src: r.src, caption: typeof c === 'string' ? c.slice(0, 200) : '' });
     });
@@ -445,6 +512,7 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && Date.now() - state.lastRefresh > 60000) refresh();
   });
+  setInterval(function () { if (!document.hidden) refresh(); }, 5 * 60 * 1000);
 
   $('img').addEventListener('error', function () {
     if (!$('img').getAttribute('src')) return;
@@ -453,7 +521,7 @@
     $('msg').textContent = 'Cette photo est introuvable.';
   });
 
-  $('monthLabel').textContent = 'Décembre ' + year;
+  $('monthLabel').textContent = 'Décembre ' + CAL_YEAR;
   renderAll();
   refresh();
 })();
