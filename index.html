@@ -44,6 +44,7 @@
     color-scheme: dark;
   }
 
+  [hidden] { display: none !important; }
   *, *::before, *::after { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
@@ -73,14 +74,11 @@
   .theme button + button { border-left: 1px solid var(--line); }
   .theme button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 
-  .dayhead { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+  .prompt { margin: 14px auto 0; max-width: 32ch; text-align: center; color: var(--muted); font-size: 1.05rem; text-wrap: balance; }
   .daytitle { text-align: center; min-width: 0; }
   .daytitle h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.25rem, 11vw, 3.5rem); line-height: 1; letter-spacing: -0.025em; text-wrap: balance; }
   .daytitle p { margin: 6px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .daytitle p:empty { display: none; }
-  .nav { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0; }
-  .nav svg { width: 22px; height: 22px; }
-  .nav:disabled { opacity: 0.35; cursor: default; }
 
   .photo { margin: 14px 0 0; background: var(--frame); border: 1px solid var(--line); border-radius: 16px; min-height: 260px; display: grid; place-items: center; padding: 8px; overflow: hidden; }
   .stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; border-radius: 10px; overflow: hidden; }
@@ -132,21 +130,14 @@
   </header>
 
   <section id="viewer" aria-labelledby="dayTitle">
-    <div class="dayhead">
-      <button type="button" class="nav" id="prev" aria-label="Jour précédent" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-      </button>
-      <div class="daytitle">
-        <h2 id="dayTitle" aria-live="polite">Un jour, une photo</h2>
-        <p id="dayDate"></p>
-      </div>
-      <button type="button" class="nav" id="next" aria-label="Jour suivant" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-      </button>
+    <div class="daytitle">
+      <h2 id="dayTitle" aria-live="polite">Un jour, une photo</h2>
+      <p id="dayDate"></p>
     </div>
-    <figure class="photo" id="photo">
+    <p class="prompt" id="prompt">Chargement du calendrier…</p>
+    <figure class="photo" id="photo" hidden>
       <div class="stage" id="stage" hidden><img id="img" alt=""><canvas id="scratch" aria-hidden="true"></canvas></div>
-      <p class="msg" id="msg">Chargement du calendrier…</p>
+      <p class="msg" id="msg" hidden></p>
     </figure>
     <div class="hintrow" id="scratchHint" hidden><span>Grattez la photo avec le doigt.</span><button type="button" class="ghost" id="revealBtn">Dévoiler directement</button></div>
     <p class="caption" id="caption"></p>
@@ -173,9 +164,6 @@
 
   /* Un jour est ouvrable quand sa date est arrivée (heure de Paris) et que sa photo existe. */
   function isOpen(n) { return n <= state.today && state.days.has(n); }
-  function openDays() {
-    return Array.from(state.days.keys()).filter(function (n) { return n <= state.today; }).sort(function (a, b) { return a - b; });
-  }
   function parisParts(dt) {
     var o = {};
     new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric' })
@@ -243,46 +231,15 @@
   try { JSON.parse(localStorage.getItem(REV_KEY) || '[]').forEach(function (n) { if (typeof n === 'number') revealed.add(n); }); } catch (e) {}
   function saveRevealed() { try { localStorage.setItem(REV_KEY, JSON.stringify(Array.from(revealed))); } catch (e) {} }
 
-  /* ---------- Sélection du jour ---------- */
-  function hashDay() {
-    var m = /^#jour-(\d{1,2})$/.exec(location.hash || '');
-    var n = m ? parseInt(m[1], 10) : 0;
-    return (n >= 1 && n <= TOTAL) ? n : 0;
-  }
-  function ensureCurrent() {
-    if (state.current && isOpen(state.current)) return;
-    var keys = openDays();
-    var h = hashDay();
-    if (h && isOpen(h)) state.current = h;
-    else state.current = keys.length ? keys[keys.length - 1] : null;
-  }
+  /* ---------- Sélection du jour : uniquement en touchant une case du calendrier ---------- */
   function select(n, scroll) {
     if (!isOpen(n)) return;
     state.current = n;
     renderAll();
-    try { if (location.hash !== '#jour-' + n) location.hash = 'jour-' + n; } catch (e) {}
     if (scroll) {
       try { $('viewer').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {}
     }
   }
-  function step(dir) {
-    var keys = openDays();
-    var i = keys.indexOf(state.current);
-    if (i < 0) return;
-    var j = i + dir;
-    if (j >= 0 && j < keys.length) select(keys[j], false);
-  }
-  $('prev').addEventListener('click', function () { step(-1); });
-  $('next').addEventListener('click', function () { step(1); });
-  window.addEventListener('hashchange', function () {
-    var h = hashDay();
-    if (h && h !== state.current && isOpen(h)) { state.current = h; renderAll(); }
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key === 'ArrowLeft') step(-1);
-    else if (e.key === 'ArrowRight') step(1);
-  });
 
   /* ---------- Carte à gratter ---------- */
   var sc = { day: null, ctx: null, drawing: false, last: null, lastCheck: 0, w: 0, h: 0 };
@@ -384,14 +341,13 @@
   /* ---------- Rendu ---------- */
   function renderViewer() {
     var title = $('dayTitle'), dd = $('dayDate'), img = $('img'), msg = $('msg'), cap = $('caption');
-    var prev = $('prev'), next = $('next');
-    var keys = openDays();
-    var d = state.current ? state.days.get(state.current) : null;
-    prev.disabled = true; next.disabled = true;
+    var prompt = $('prompt'), frame = $('photo');
+    var d = (state.current && isOpen(state.current)) ? state.days.get(state.current) : null;
 
     if (d) {
       title.textContent = 'Jour ' + state.current;
       dd.textContent = dateLabel(state.current);
+      prompt.hidden = true; frame.hidden = false;
       if (img.getAttribute('data-src') !== d.src) {
         img.setAttribute('data-src', d.src);
         img.src = d.src;
@@ -404,18 +360,27 @@
       if (rev) { $('scratch').classList.add('gone'); sc.day = state.current; }
       else if (sc.day !== state.current) { quickCover(); setupScratch(); }
       else setupScratch();
-      var i = keys.indexOf(state.current);
-      prev.disabled = i <= 0; next.disabled = i >= keys.length - 1;
     } else {
-      title.textContent = 'Un jour, une photo';
-      dd.textContent = '';
-      cap.textContent = '';
-      $('stage').hidden = true; $('scratchHint').hidden = true; sc.day = null;
+      frame.hidden = true; $('stage').hidden = true; $('scratchHint').hidden = true; msg.hidden = true;
+      cap.textContent = ''; sc.day = null;
       img.removeAttribute('src'); img.removeAttribute('data-src');
-      msg.hidden = false;
-      if (!state.loaded) msg.textContent = 'Chargement du calendrier…';
-      else if (state.today < 1) msg.textContent = 'Rendez-vous le 1er décembre pour ouvrir la première case.';
-      else msg.textContent = 'La photo du jour arrive bientôt. Revenez voir très vite.';
+      prompt.hidden = false;
+      var N = state.today;
+      if (!state.loaded) {
+        title.textContent = 'Un jour, une photo'; dd.textContent = '';
+        prompt.textContent = 'Chargement du calendrier…';
+      } else if (N < 1) {
+        title.textContent = 'Bientôt !'; dd.textContent = '';
+        prompt.textContent = 'Rendez-vous le 1er décembre pour ouvrir la première case.';
+      } else if (N <= TOTAL) {
+        title.textContent = 'Jour ' + N; dd.textContent = dateLabel(N);
+        if (!state.days.has(N)) prompt.textContent = 'La photo du jour arrive bientôt. Revenez voir très vite.';
+        else if (revealed.has(N)) prompt.textContent = 'Tu as déjà ouvert la case du jour. Touche une photo du calendrier pour la revoir.';
+        else prompt.textContent = 'Cherche la case ' + N + ' dans le calendrier, puis touche-la pour gratter ta photo.';
+      } else {
+        title.textContent = 'Un jour, une photo'; dd.textContent = '';
+        prompt.textContent = 'Touche une case du calendrier pour gratter ou revoir une photo.';
+      }
     }
   }
 
@@ -467,17 +432,29 @@
   function renderAll() { renderViewer(); renderGrid(); }
 
   /* ---------- Découverte des photos : jour-1.jpg ... jour-24.jpg ---------- */
-  async function check(n) {
-    var file = 'jour-' + n + '.jpg';
+  async function head(file) {
     try {
       var r = await fetch(file, { method: 'HEAD' });
       var date = r.headers.get('date') || '';
-      if (!r.ok) return { n: n, src: null, date: date };
+      if (!r.ok) return { src: null, date: date };
       var ct = r.headers.get('content-type') || '';
-      if (ct && ct.indexOf('image') !== 0) return { n: n, src: null, date: date };
+      if (ct && ct.indexOf('image') !== 0) return { src: null, date: date };
       var v = r.headers.get('last-modified') || r.headers.get('etag') || '';
-      return { n: n, src: file + (v ? '?v=' + encodeURIComponent(v) : ''), date: date };
-    } catch (e) { return { n: n, src: null, date: '' }; }
+      return { src: file + (v ? '?v=' + encodeURIComponent(v) : ''), date: date };
+    } catch (e) { return { src: null, date: '' }; }
+  }
+  /* Pour un jour déjà arrivé dont la photo manque, on essaie d'autres écritures du nom. */
+  async function findAlt(n) {
+    var bases = ['jour-' + n]; if (n < 10) bases.push('jour-0' + n);
+    var exts = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG'];
+    for (var i = 0; i < bases.length; i++) {
+      for (var j = 0; j < exts.length; j++) {
+        if (i === 0 && j === 0) continue;
+        var r = await head(bases[i] + '.' + exts[j]);
+        if (r.src) return r;
+      }
+    }
+    return { src: null, date: '' };
   }
   async function loadCaptions() {
     try {
@@ -490,23 +467,32 @@
   async function refresh() {
     state.lastRefresh = Date.now();
     var list = [];
-    for (var n = 1; n <= TOTAL; n++) list.push(check(n));
+    for (var n = 1; n <= TOTAL; n++) list.push(head('jour-' + n + '.jpg'));
     var res = await Promise.all(list);
-    var caps = await loadCaptions();
-    /* La date vient du serveur (plus fiable que l'horloge du téléphone), sinon de l'appareil. */
     var serverDate = null;
-    for (var k = 0; k < res.length; k++) {
-      if (res[k].date) { var t = new Date(res[k].date); if (!isNaN(t.getTime())) { serverDate = t; break; } }
+    function pickDate(arr) {
+      for (var k = 0; k < arr.length && !serverDate; k++) {
+        if (arr[k] && arr[k].date) { var t = new Date(arr[k].date); if (!isNaN(t.getTime())) serverDate = t; }
+      }
     }
-    state.today = dayFromDate(serverDate || new Date());
+    pickDate(res);
+    /* La date vient du serveur (plus fiable que l'horloge du téléphone), sinon de l'appareil. */
+    var today = dayFromDate(serverDate || new Date());
+    var jobs = [];
+    res.forEach(function (r, i) {
+      if (!r.src && (i + 1) <= today) jobs.push(findAlt(i + 1).then(function (a) { if (a.src) res[i] = a; }));
+    });
+    await Promise.all(jobs);
+    var caps = await loadCaptions();
+    state.today = today;
     var m = new Map();
-    res.forEach(function (r) {
+    res.forEach(function (r, i) {
       if (!r.src) return;
-      var c = caps[String(r.n)];
-      m.set(r.n, { src: r.src, caption: typeof c === 'string' ? c.slice(0, 200) : '' });
+      var c = caps[String(i + 1)];
+      m.set(i + 1, { src: r.src, caption: typeof c === 'string' ? c.slice(0, 200) : '' });
     });
     state.days = m; state.loaded = true;
-    ensureCurrent();
+    if (state.current && !isOpen(state.current)) state.current = null;
     renderAll();
   }
   document.addEventListener('visibilitychange', function () {
